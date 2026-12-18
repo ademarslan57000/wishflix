@@ -179,3 +179,65 @@ Contrairement à un tableau PHP associatif, Eloquent retourne des **objets** (in
 
 ### 5. Quel est l'intérêt de `recycle($categories)` dans `GameSeeder` ?
 Sans `recycle()`, chaque appel à `Game::factory()` créerait une nouvelle catégorie aléatoire via `CategoryFactory`. `recycle($categories)` indique à la factory de réutiliser les catégories déjà créées par `CategorySeeder`.
+
+## Séance 4 — N+1
+
+### Avant correction (lazy loading)
+Sans `with('category')`, chaque carte de jeu dans la boucle Blade déclenche sa propre requête SQL sur `categories` :
+`select * from \`categories\` where \`categories\`.\`id\` = ? limit 1`
+(En ajoutant les plateformes, cela ajoute encore 1 requête par jeu sur `platforms`.)
+
+### Après correction (eager loading)
+Avec `with(['category', 'platforms'])` dans `GameController::index()` :
+- Le nombre de requêtes chute fortement et ne dépend plus du nombre de jeux affichés sur la page.
+- `with('category')` a remplacé les N requêtes individuelles par **une seule requête** `select * from \`categories\` where \`categories\`.\`id\` in (...)` exécutée avant le rendu de la vue.
+
+---
+
+## Séance 4 — Sous le capot
+
+### C1 — D'où vient `when()`
+
+**Question 1 — La filière du trait**
+Chemin suivi : `Illuminate/Database/Eloquent/Builder.php` → `use BuildsQueries` → `Illuminate/Database/Concerns/BuildsQueries.php` → `use Conditionable` → `Illuminate/Conditionable/Traits/Conditionable.php` → `when()`.
+
+**Question 2 — Le cœur de `when`**
+Quand la valeur est falsy (`null`, chaîne vide `''`, `false`), `when()` n'exécute pas la closure et renvoie `$this` (le builder courant) inchangé. La chaîne `->when(null, ...)->orderByDesc(...)` continue donc sans erreur car elle retourne toujours une instance du Query Builder.
+
+**Question 3 — Le `??` du callback**
+Dans `return $callback($this, $value) ?? $this;` :
+- Les deux arguments reçus par la closure sont **le builder courant (`$this`)** et **la valeur testée (`$value`)**.
+- Si la closure ne renvoie rien (`null`), l'opérateur `?? $this` retourne le builder courant pour ne pas casser le chaînage.
+
+**Question 4 — Prédiction SQL**
+`Game::where('featured', true)->when(null, fn ($q) => $q->where('rating', '>', 9))->toSql()`
+- **Prédiction** : `when(null, ...)` ignore le callback, donc seule la condition `featured` est présente.
+- **SQL réel (`toSql()`)** : `select * from \`games\` where \`featured\` = ?`
+
+### C2 — Comment `paginate()` fabrique les pages
+
+**Question 5 — La méthode `paginate`**
+Chemin suivi : `Illuminate/Database/Eloquent/Builder.php` → `paginate`
+- `Paginator::resolveCurrentPage($pageName)` : lit le numéro de page courant depuis le paramètre `?page=` de l'URL.
+- `getCountForPagination()` : exécute une requête `select count(*)` pour connaître le nombre total d'enregistrements et calculer le nombre de pages.
+- `forPage($page, $perPage)` : applique les clauses SQL `limit` et `offset` pour ne récupérer que les enregistrements de la page demandée.
+
+**Question 6 — Le comptage**
+`Game::paginate(5)` exécute **2 requêtes SQL** :
+1. `select count(*) as aggregate from \`games\``
+2. `select * from \`games\` limit 5 offset 0`
+
+**Question 7 — `forPage`**
+Chemin suivi : `Illuminate/Database/Query/Builder.php` → `forPage`
+Pour `?page=3` avec 5 éléments par page : `offset = (3 - 1) * 5 = 10` et `limit = 5` (`limit 5 offset 10`).
+
+**Question 8 — L'objet paginé**
+Sur une base de 20 jeux avec `Game::paginate(5)` :
+- `total()` : `20`
+- `currentPage()` : `1`
+- `lastPage()` : `4`
+- `perPage()` : `5`
+- `get_class($p)` : `Illuminate\Pagination\LengthAwarePaginator`
+
+**Question 9 — Reformulation**
+Quand le navigateur demande `?page=2`, `Paginator::resolveCurrentPage()` lit le chiffre `2` dans l'URL. Eloquent lance d'abord un `select count(*)` pour connaître le nombre total de jeux et calculer le nombre de pages. Il applique ensuite `forPage(2, 5)` qui traduit cela en `limit 5 offset 5` pour ne charger que les 5 jeux de la page 2. Enfin, il emballe ces résultats dans un objet `LengthAwarePaginator` qui permet à la fois de boucler sur les jeux et d'afficher les liens de navigation via `links()`.
