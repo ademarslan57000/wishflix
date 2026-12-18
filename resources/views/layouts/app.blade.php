@@ -19,11 +19,23 @@
     @include('partials.nav')
 
     <main>
+        @if (session('success'))
+            <div role="alert" class="alert alert-success my-4 mx-4">
+                <span>{{ session('success') }}</span>
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div role="alert" class="alert alert-error my-4 mx-4">
+                <span>{{ session('error') }}</span>
+            </div>
+        @endif
+
         @yield('content')
     </main>
 
     <footer class="wishflix-footer" aria-label="Pied de page">
         <p class="wishflix-footer__text">WishFlix - Gaming Catalog</p>
-      </footer>
+    </footer>
 </body>
 </html>
