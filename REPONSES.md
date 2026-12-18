@@ -161,3 +161,21 @@ Chemin suivi : app/Http/Controllers/GameController.php et vendor/laravel/framewo
 Réponse : C'est la page 403 par défaut de Laravel qui s'affiche, car nous n'avons pas créé resources/views/errors/403.blade.php : Laravel a donc pris la vue errors::403 dans son dossier interne.
 
 Question 19 — Synthèse Lorsque l'application appelle abort(404) (via helpers.php → Application::abort) ou lorsqu'une URL ne correspond à aucune route (AbstractRouteCollection::handleMatchedRoute), Laravel lance une NotFoundHttpException. Cette exception est rattrapée par Handler::renderHttpException, qui appelle getHttpExceptionView pour construire le nom de vue errors::404. Grâce à RegisterErrorViewPaths::__invoke, Laravel cherche d'abord dans resources/views/errors/ avant son propre dossier interne, et affiche donc notre resources/views/errors/404.blade.php.
+
+## Séance 3 — Sous le capot
+
+### 1. Pourquoi utiliser `migrate:fresh --seed` plutôt que modifier directement la base ?
+`migrate:fresh --seed` garantit que toute l'équipe et l'environnement de production partagent exactement le même schéma et les mêmes données de test de manière reproductible. Les migrations versionnent la structure de la base dans Git, et les seeders/factories permettent de repartir d'une base propre à tout moment.
+
+### 2. Quelle est la différence entre une relation `BelongsTo` et `BelongsToMany` ?
+- **`BelongsTo`** (plusieurs-à-un) : un jeu appartient à **une seule** catégorie (`games.category_id` référence `categories.id`).
+- **`BelongsToMany`** (plusieurs-à-plusieurs) : un jeu peut être disponible sur **plusieurs** plateformes et une plateforme accueille **plusieurs** jeux. Cela nécessite une table pivot intermédiaire (`game_platform`) contenant `game_id` et `platform_id`.
+
+### 3. À quoi sert `Game::findOrFail($id)` dans le contrôleur ?
+`findOrFail($id)` recherche l'enregistrement correspondant à la clé primaire `$id`. Si le jeu n'existe pas en base de données (ex. `/game/999`), Eloquent lève automatiquement une `ModelNotFoundException` que Laravel transforme en réponse HTTP **404** (page d'erreur WishFlix).
+
+### 4. Pourquoi doit-on remplacer `$game['title']` par `$game->title` dans Blade ?
+Contrairement à un tableau PHP associatif, Eloquent retourne des **objets** (instances du modèle `App\Models\Game`) ou des `Collection` d'objets. On accède donc à leurs colonnes et à leurs relations comme des propriétés d'objet (`$game->title`, `$game->category->name`, `$game->platforms`).
+
+### 5. Quel est l'intérêt de `recycle($categories)` dans `GameSeeder` ?
+Sans `recycle()`, chaque appel à `Game::factory()` créerait une nouvelle catégorie aléatoire via `CategoryFactory`. `recycle($categories)` indique à la factory de réutiliser les catégories déjà créées par `CategorySeeder`.
