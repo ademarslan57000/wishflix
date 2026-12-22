@@ -61,24 +61,38 @@
                 </ul>
 
                 <div class="wish-detail__actions">
-                    <button class="btn btn-secondary">Ajouter a la wishlist</button>
+                    @auth
+                        @if (Auth::user()->wishlist->contains($game))
+                            <span class="badge badge-success">Dans votre wishlist</span>
+                        @else
+                            <form method="POST" action="{{ route('wishlist.store', $game) }}">
+                                @csrf
+                                <button type="submit" class="btn btn-secondary">
+                                    Ajouter à ma wishlist
+                                </button>
+                            </form>
+                        @endif
+                    @endauth
+
                     <a class="btn btn-outline" href="{{ route('wishlist') }}">
                         Voir ma wishlist
                     </a>
 
-                    <div class="flex gap-2 my-4">
-                        <a href="{{ route('games.edit', $game) }}" class="btn btn-sm btn-outline">
-                            Modifier
-                        </a>
+                    @can('admin')
+                        <div class="flex gap-2 my-4">
+                            <a href="{{ route('games.edit', $game) }}" class="btn btn-sm btn-outline">
+                                Modifier
+                            </a>
 
-                        <form method="POST" action="{{ route('games.destroy', $game) }}">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="btn btn-sm btn-error">
-                                Supprimer
-                            </button>
-                        </form>
-                    </div>
+                            <form method="POST" action="{{ route('games.destroy', $game) }}">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-sm btn-error">
+                                    Supprimer
+                                </button>
+                            </form>
+                        </div>
+                    @endcan
                 </div>
             </div>
         </section>

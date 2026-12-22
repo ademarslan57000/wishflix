@@ -3,6 +3,9 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\Game;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -29,4 +32,10 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    public function wishlist(): BelongsToMany
+{
+    return $this->belongsToMany(Game::class);
+}
+
 }

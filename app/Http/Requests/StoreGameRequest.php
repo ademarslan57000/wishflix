@@ -9,7 +9,7 @@ class StoreGameRequest extends FormRequest // UpdateGameRequest pour l'autre fic
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()->can('admin');
     }
 
     public function rules(): array

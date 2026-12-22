@@ -2,48 +2,50 @@
 
 @section('title', 'Connexion')
 
-@section('styles')
-    @vite('resources/css/login.css')
-@endsection
-
 @section('content')
-    <section class="wish-login" aria-labelledby="login-title">
-      <div class="card wish-login__card">
-        <div class="card-body">
-          <h1 id="login-title" class="card-title">Connexion</h1>
-          <p class="wish-login__intro">
-            Connectez-vous pour proteger votre wishlist.
-          </p>
+<section class="wish-login">
+  <div class="card wish-login__card">
+    <div class="card-body">
+      <h1 class="card-title">Connexion</h1>
 
-          <form class="wish-login__form" novalidate>
-            <label class="form-control" for="email">
-              <span class="label-text">Email</span>
-              <input id="email" type="email" class="input input-bordered" />
-            </label>
+      <form method="POST" action="{{ route('login') }}" class="wish-login__form">
+        @csrf
 
-            <label class="form-control" for="password">
-              <span class="label-text">Mot de passe</span>
-              <input
-                id="password"
-                type="password"
-                class="input input-bordered"
-              />
-            </label>
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Email</legend>
+          <input
+            id="email"
+            type="email"
+            name="email"
+            value="{{ old('email') }}"
+            class="input w-full"
+            required
+            autofocus
+          />
+          @error('email')
+            <p class="label text-error">{{ $message }}</p>
+          @enderror
+        </fieldset>
 
-            <button class="btn btn-primary" type="submit">
-              Se connecter
-            </button>
-          </form>
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Mot de passe</legend>
+          <input
+            id="password"
+            type="password"
+            name="password"
+            class="input w-full"
+            required
+          />
+        </fieldset>
 
-          <div class="divider"></div>
+        <label class="label">
+          <input type="checkbox" name="remember" value="1" class="checkbox" />
+          Se souvenir de moi
+        </label>
 
-          <p class="wish-login__demo-title">Compte demo</p>
-          <p><strong>Email:</strong> demo@wishflix.com</p>
-          <p><strong>Mot de passe:</strong> demo1234</p>
-
-          <a class="link link-primary" href="{{ route('home') }}">Retour au catalogue</a>
-        </div>
-      </div>
-    </section>
+        <button class="btn btn-primary" type="submit">Se connecter</button>
+      </form>
+    </div>
+  </div>
+</section>
 @endsection
-    
