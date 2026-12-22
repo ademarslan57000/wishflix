@@ -22,7 +22,9 @@
       href="{{ route('wishlist') }}"
     >
       Wishlist
-      <span class="badge badge-secondary badge-sm">3</span>
+      @auth
+      <span class="badge badge-secondary badge-sm">{{ Auth::user()->wishlist()->count() }}</span>
+      @endauth
     </a>
     <a
       href="{{ route('games.create') }}"
